@@ -113,16 +113,16 @@ export const addUrge = (date: string, time: string, cause: string, outcome: Urge
 /** Tudo que a tela Foco precisa, numa leva. */
 export async function detoxOverview(today: string) {
   const cfg = await getDetoxConfig();
-  const from = addDays(today, -13);
-  const challengeFrom = cfg.start && cfg.start < from ? cfg.start : from;
+  const base = addDays(today, -13);
+  const from = cfg.start && cfg.start < base ? cfg.start : base; // cobre o desafio inteiro
   const [lowDone, checks, streakChecks, checkins, focus, urges, journal] = await Promise.all([
     lowDayItems(today),
-    checksInRange(challengeFrom, today),
+    checksInRange(from, today),
     checksInRange(addDays(today, -120), today),
     checkinsInRange(from, today),
     focusInRange(from, today),
     urgesInRange(from, today),
     journalCountsInRange(from, today),
   ]);
-  return { cfg, lowDone, checks, streakChecks, checkins, focus, urges, journal, from };
+  return { cfg, lowDone, checks, streakChecks, checkins, focus, urges, journal, from: base };
 }

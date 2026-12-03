@@ -1,7 +1,7 @@
 "use client";
 import {
   Bed, BookOpen, CandyOff, ChevronDown, Coffee, Footprints, LifeBuoy, MoonStar, NotebookPen, PenLine, Repeat, Salad,
-  Settings2, Smartphone, Sparkles, Sunrise, Target, Timer, Trophy, Wind, WineOff, type LucideIcon,
+  Hourglass, Settings2, Smartphone, Sparkles, Sunrise, Target, Timer, Trophy, Wind, WineOff, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useEffect, useMemo, useOptimistic, useState } from "react";
@@ -15,9 +15,13 @@ import { cx } from "@/lib/cx";
 import { useUI } from "../Providers";
 import { Sheet } from "../Sheet";
 import { Button, Card, Field, Input, ProgressBar, SectionTitle, Segmented, Select, Textarea, Toggle } from "../ui";
+import { AltMenu } from "./AltMenu";
+import { BoredomTimer } from "./BoredomTimer";
+import { ChallengeSummary } from "./ChallengeSummary";
 import { FocusTimer, hasRunningFocus } from "./FocusTimer";
 import { JournalWriter } from "./JournalWriter";
 import { NowCard } from "./NowCard";
+import { Priorities, type PriorityItem } from "./Priorities";
 import { Breath, SosFlow } from "./SosFlow";
 import { Overlay } from "./Overlay";
 import { LowDayCard } from "./LowDayCard";
@@ -44,9 +48,11 @@ export interface FocoData {
   suggestions: string[];
   openSos?: boolean;
   phoneSetupDone?: number;
+  menu?: string[];
+  priorities?: PriorityItem[];
 }
 
-type Tool = null | "sos" | "timer" | "write" | "breath";
+type Tool = null | "sos" | "timer" | "write" | "breath" | "boredom";
 
 export function FocoView(d: FocoData) {
   const { today, cfg } = d;
@@ -100,10 +106,11 @@ export function FocoView(d: FocoData) {
                 <span className="block text-sm text-bg/75">Respire, beba água, dê uma volta. 3 minutos.</span>
               </span>
             </button>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <ToolButton icon={Timer} label="Timer de foco" sub={focusToday ? `${formatDuration(focusToday)} hoje` : "25 · 50 · 90"} onClick={() => setTool("timer")} />
               <ToolButton icon={NotebookPen} label="Escrita livre" sub="15 min" onClick={() => openWrite("livre")} />
               <ToolButton icon={Wind} label="Respirar" sub="1 minuto" onClick={() => setTool("breath")} />
+              <ToolButton icon={Hourglass} label="Tédio de propósito" sub="10 min" onClick={() => setTool("boredom")} />
             </div>
             <Link
               href="/foco/celular"
@@ -114,6 +121,8 @@ export function FocoView(d: FocoData) {
               <span className="text-xs tabular-nums text-muted">{d.phoneSetupDone ?? 0}/8</span>
             </Link>
           </section>
+
+          <Priorities key={`p-${today}`} today={today} initial={d.priorities ?? []} />
 
           <ChallengeSection d={d} state={state} onSettings={() => setSettings(true)} onWrite={openWrite} />
         </div>
@@ -137,6 +146,8 @@ export function FocoView(d: FocoData) {
 
           <Trends d={d} />
 
+          <AltMenu initial={d.menu ?? []} />
+
           <section>
             <SectionTitle>Por que isso funciona</SectionTitle>
             <Card className="space-y-2 text-sm text-muted">
@@ -153,8 +164,9 @@ export function FocoView(d: FocoData) {
         </div>
       </div>
 
-      {tool === "sos" && <SosFlow why={cfg.why} onClose={() => setTool(null)} onWrite={() => openWrite("livre")} />}
+      {tool === "sos" && <SosFlow why={cfg.why} menu={d.menu} onClose={() => setTool(null)} onWrite={() => openWrite("livre")} />}
       {tool === "timer" && <FocusTimer suggestions={d.suggestions} onClose={() => setTool(null)} />}
+      {tool === "boredom" && <BoredomTimer onClose={() => setTool(null)} onJournal={() => openWrite("livre")} />}
       {tool === "write" && <JournalWriter initialKind={writeKind} onClose={() => setTool(null)} />}
       {tool === "breath" && (
         <Overlay title="Respiração" onClose={() => setTool(null)}>
@@ -299,6 +311,7 @@ function ChallengeSection({
             </div>
           </div>
           <ChallengeGrid d={d} start={state.start} length={state.length} selected={null} onSelect={() => null} />
+          <ChallengeSummary start={state.start} length={state.length} today={today} cfg={cfg} checks={d.checks} checkins={d.checkins} focus={d.focus} urges={d.urges} journal={d.journal} />
           <p className="mt-4 text-sm text-muted">
             Agora é a decisão: voltar para o que era antes ou seguir o caminho novo. Hábito leva em média 66 dias. Transforme as regras em
             hábitos diários e acompanhe pela tela Hoje.
@@ -372,6 +385,9 @@ function ActiveChallenge({
         </div>
 
         <ChallengeGrid d={{ ...d, checks }} start={state.start} length={state.length} selected={selected} onSelect={setSelected} />
+        {state.day >= 4 && (
+          <ChallengeSummary compact start={state.start} length={state.length} today={today} cfg={cfg} checks={checks} checkins={d.checkins} focus={d.focus} urges={d.urges} journal={d.journal} />
+        )}
 
         <div className="mb-2 mt-5 flex items-baseline justify-between">
           <p className="text-sm font-semibold">{selected === today ? "Regras de hoje" : `Regras do dia ${selDay}`}</p>

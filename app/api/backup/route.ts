@@ -3,7 +3,7 @@ import { query } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
 
-const TABLES = ["categories", "habits", "habit_logs", "tasks", "task_completions", "settings", "detox_checks", "detox_checkins", "journal_entries", "focus_sessions", "urges", "app_opens", "lowday_checks"];
+const TABLES = ["categories", "habits", "habit_logs", "tasks", "task_completions", "settings", "detox_checks", "detox_checkins", "journal_entries", "focus_sessions", "urges", "app_opens", "lowday_checks", "priorities"];
 
 /** Exporta todos os dados em JSON (sem as assinaturas de push). */
 export async function GET() {

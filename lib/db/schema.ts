@@ -135,6 +135,14 @@ export const SCHEMA: string[] = [
     item TEXT NOT NULL,
     PRIMARY KEY (date, item)
   )`,
+  // Foco: prioridades
+  `CREATE TABLE IF NOT EXISTS priorities (
+    date TEXT NOT NULL,
+    pos INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (date, pos)
+  )`,
 ];
 
 /** Colunas adicionadas depois da primeira versão (bancos já existentes). */
