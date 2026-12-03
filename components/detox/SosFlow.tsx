@@ -64,12 +64,13 @@ export function Breath({ cycles = 5, onDone }: { cycles?: number; onDone: () => 
 
 type Step = "start" | "breath" | "water" | "move" | "result" | "won" | "lost";
 
-export function SosFlow({ why, onClose, onWrite }: { why: string; onClose: () => void; onWrite: () => void }) {
+export function SosFlow({ why, menu = [], onClose, onWrite }: { why: string; menu?: string[]; onClose: () => void; onWrite: () => void }) {
   const { toast } = useUI();
   const [step, setStep] = useState<Step>("start");
   const [cause, setCause] = useState("");
   const [walkEnd, setWalkEnd] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [pick, setPick] = useState<number>(() => (menu.length ? Math.floor(Math.random() * menu.length) : 0)); // índice sorteado no menu de alternativas
   useWakeLock(step === "breath" || walkEnd != null);
 
   useEffect(() => {
@@ -86,6 +87,17 @@ export function SosFlow({ why, onClose, onWrite }: { why: string; onClose: () =>
     }, 250);
     return () => clearInterval(id);
   }, [walkEnd]);
+
+  function another() {
+    if (!menu.length) return;
+    setPick((cur) => {
+      if (menu.length === 1) return 0;
+      let n = Math.floor(Math.random() * menu.length);
+      if (n === cur) n = (n + 1) % menu.length;
+      return n;
+    });
+  }
+  const suggestion = menu.length ? menu[pick % menu.length] : null;
 
   async function finish(outcome: "venceu" | "cedeu") {
     setStep(outcome === "venceu" ? "won" : "lost");
@@ -142,7 +154,16 @@ export function SosFlow({ why, onClose, onWrite }: { why: string; onClose: () =>
             {walkEnd == null ? (
               <>
                 <p className="mx-auto mt-2 max-w-sm text-muted">Escolha uma saída. Não precisa ser produtivo: é só não abrir o feed.</p>
-                <div className="mt-6 grid gap-2.5">
+                {suggestion && (
+                  <div className="mt-5 flex items-center gap-3 rounded-2xl bg-surface p-3 text-left ring-1 ring-surface-2">
+                    <p className="min-w-0 flex-1 text-sm">
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-muted">Sugestão</span>
+                      <span className="font-medium">{suggestion}</span>
+                    </p>
+                    {menu.length > 1 && <Button size="sm" onClick={another}>Outra</Button>}
+                  </div>
+                )}
+                <div className="mt-4 grid gap-2.5">
                   <Button variant="primary" onClick={() => { setNow(Date.now()); setWalkEnd(Date.now() + 5 * 60_000); }}>
                     <Footprints size={18} /> Volta de 5 minutos (com timer)
                   </Button>

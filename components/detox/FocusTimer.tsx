@@ -1,7 +1,9 @@
 "use client";
-import { Coffee, Pause, Play, Plus, Square, Target } from "lucide-react";
+import { Coffee, ListTodo, Pause, PenLine, Play, Plus, Square, Target } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { logFocus } from "@/lib/actions/detox";
+import { saveTask } from "@/lib/actions/tasks";
+import { today as todayStr } from "@/lib/date";
 import { FOCUS_PRESETS } from "@/lib/detox";
 import { useUI } from "../Providers";
 import { Button, Chip, Field, Input } from "../ui";
@@ -17,12 +19,15 @@ interface Running {
   endAt: number | null; // null = pausado
   remaining: number; // ms restantes quando pausado
   distractions: number;
+  notes?: string[]; // "estacionamento" de pensamentos (ausente em estados antigos)
 }
 
 const load = (): Running | null => {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Running) : null;
+    if (!raw) return null;
+    const r = JSON.parse(raw) as Running;
+    return { ...r, notes: Array.isArray(r.notes) ? r.notes.filter((n) => typeof n === "string") : [] };
   } catch {
     return null;
   }
@@ -44,7 +49,9 @@ const leftOf = (r: Running, now: number) => (r.endAt == null ? r.remaining : r.e
 export function FocusTimer({ suggestions, onClose }: { suggestions: string[]; onClose: () => void }) {
   const { toast, confirm } = useUI();
   const [run, setRun] = useState<Running | null>(() => (typeof window === "undefined" ? null : load()));
-  const [finished, setFinished] = useState<null | { kind: "focus" | "break"; minutes: number; label: string; distractions: number }>(null);
+  const [finished, setFinished] = useState<null | { kind: "focus" | "break"; minutes: number; label: string; distractions: number; notes: string[] }>(null);
+  const [noting, setNoting] = useState(false);
+  const [noteText, setNoteText] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [label, setLabel] = useState(run?.label ?? "");
   const [minutes, setMinutes] = useState(25);
@@ -59,7 +66,7 @@ export function FocusTimer({ suggestions, onClose }: { suggestions: string[]; on
   const complete = useCallback(
     async (r: Running) => {
       update(null);
-      setFinished({ kind: r.kind, minutes: r.minutes, label: r.label, distractions: r.distractions });
+      setFinished({ kind: r.kind, minutes: r.minutes, label: r.label, distractions: r.distractions, notes: r.notes ?? [] });
       chime();
       if (r.kind === "focus") {
         void localNotify("Sessão de foco concluída", `${r.minutes} min${r.label ? ` em “${r.label}”` : ""}. Hora de uma pausa.`);
@@ -85,9 +92,11 @@ export function FocusTimer({ suggestions, onClose }: { suggestions: string[]; on
 
   function start(kind: "focus" | "break", mins: number, lbl = label) {
     setFinished(null);
+    setNoting(false);
+    setNoteText("");
     const n = Date.now();
     setNow(n);
-    update({ kind, minutes: mins, label: lbl.trim(), endAt: n + mins * 60_000, remaining: mins * 60_000, distractions: 0 });
+    update({ kind, minutes: mins, label: lbl.trim(), endAt: n + mins * 60_000, remaining: mins * 60_000, distractions: 0, notes: [] });
     if (kind === "focus" && "Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => null);
   }
 
@@ -108,6 +117,27 @@ export function FocusTimer({ suggestions, onClose }: { suggestions: string[]; on
       if (!res.ok) toast(res.error, "error");
       else toast(`${mins} min de foco registrados`, "success");
     }
+    if (run.notes?.length) setFinished({ kind: "focus", minutes: Math.max(1, mins), label: run.label, distractions: run.distractions, notes: run.notes });
+  }
+
+  function addNote() {
+    const t = noteText.trim().slice(0, 200);
+    if (!run || !t) return;
+    update({ ...run, notes: [...(run.notes ?? []), t], distractions: run.distractions + 1 });
+    setNoteText("");
+    setNoting(false);
+    toast("Anotado. Volte ao foco.", "success");
+  }
+
+  async function toTask(i: number) {
+    if (!finished) return;
+    const title = finished.notes[i];
+    const r = await saveTask({
+      title, notes: "", category_id: null, priority: 0, recurrence: "none", days: null, month_day: null, date: todayStr(), time: null, reminder: false,
+    });
+    if (!r.ok) return toast(r.error, "error");
+    setFinished({ ...finished, notes: finished.notes.filter((_, j) => j !== i) });
+    toast("Virou tarefa para hoje", "success");
   }
 
   const togglePause = () => {
@@ -152,6 +182,37 @@ export function FocusTimer({ suggestions, onClose }: { suggestions: string[]; on
                 Me distraí · <span className="font-semibold tabular-nums text-text">{run.distractions}</span>
               </button>
             )}
+            {run.kind === "focus" && (
+              <div className="mt-3 w-full max-w-sm">
+                {noting ? (
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addNote();
+                    }}
+                  >
+                    <Input
+                      autoFocus
+                      value={noteText}
+                      onChange={(e) => setNoteText(e.target.value)}
+                      placeholder="O que veio à cabeça?"
+                      aria-label="Pensamento para resolver depois"
+                      maxLength={200}
+                    />
+                    <Button type="submit" variant="primary" disabled={!noteText.trim()}>Anotar</Button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setNoting(true)}
+                    className="mx-auto flex items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-sm text-muted ring-1 ring-surface-2 transition active:scale-95"
+                  >
+                    <PenLine size={14} /> Anotar pensamento{run.notes?.length ? <span className="font-semibold tabular-nums text-text"> · {run.notes.length}</span> : null}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="mt-6 flex gap-3">
               <Button onClick={togglePause} className="min-w-32">
                 {run.endAt ? <><Pause size={18} /> Pausar</> : <><Play size={18} /> Continuar</>}
@@ -172,6 +233,19 @@ export function FocusTimer({ suggestions, onClose }: { suggestions: string[]; on
                   : `${finished.distractions} distração${finished.distractions > 1 ? "ões" : ""} percebida${finished.distractions > 1 ? "s" : ""}. Perceber já é treino.`
                 : "Pronto para mais um bloco?"}
             </p>
+            {finished.notes.length > 0 && (
+              <div className="mx-auto mt-6 max-w-sm rounded-2xl bg-surface p-3 text-left ring-1 ring-surface-2">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted"><ListTodo size={14} /> Para resolver depois</p>
+                <ul className="flex flex-col gap-1.5">
+                  {finished.notes.map((n, i) => (
+                    <li key={`${i}-${n}`} className="flex items-center gap-2 text-sm">
+                      <span className="min-w-0 flex-1 break-words">{n}</span>
+                      <Button size="sm" onClick={() => void toTask(i)}>Virar tarefa</Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="mt-8 grid gap-2.5">
               {finished.kind === "focus" ? (
                 <>
