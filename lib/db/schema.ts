@@ -117,6 +117,18 @@ export const SCHEMA: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_focus_date ON focus_sessions(date)`,
   `CREATE INDEX IF NOT EXISTS idx_urges_date ON urges(date)`,
   `CREATE INDEX IF NOT EXISTS idx_task_completions_date ON task_completions(date)`,
+  // Intenção ao abrir apps
+  `CREATE TABLE IF NOT EXISTS app_opens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    time TEXT NOT NULL,
+    app TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    minutes INTEGER NOT NULL DEFAULT 0,
+    outcome TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_app_opens_date ON app_opens(date)`,
 ];
 
 /** Colunas adicionadas depois da primeira versão (bancos já existentes). */
