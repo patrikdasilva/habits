@@ -8,6 +8,7 @@ import { createCategory, listCategories } from "@/lib/repo/categories";
 import * as repo from "@/lib/repo/detox";
 import { createHabit, listHabits } from "@/lib/repo/habits";
 import { isAuthenticated } from "@/lib/server/auth";
+import { syncDetoxReminders } from "@/lib/server/detoxReminders";
 import { syncReminders } from "@/lib/server/reminders";
 import { fail, type ActionResult } from "./result";
 
@@ -22,7 +23,7 @@ const scale = (v: unknown) => {
 };
 
 /** Salva rotina (acordar, dormir, café), regras ativas e o motivo pessoal. */
-export async function saveDetoxSettings(patch: Partial<Pick<DetoxConfig, "wake" | "sleep" | "coffee" | "rules" | "why" | "length">>): Promise<ActionResult> {
+export async function saveDetoxSettings(patch: Partial<Pick<DetoxConfig, "wake" | "sleep" | "coffee" | "rules" | "why" | "length" | "reminders" | "lowDay">>): Promise<ActionResult> {
   try {
     await guard();
     const cfg = await repo.getDetoxConfig();
@@ -30,9 +31,16 @@ export async function saveDetoxSettings(patch: Partial<Pick<DetoxConfig, "wake" 
     if (patch.sleep !== undefined && !isTime(patch.sleep)) throw new Error("Horário de dormir inválido.");
     if (patch.coffee !== undefined && !isTime(patch.coffee)) throw new Error("Horário do café inválido.");
     if (patch.rules !== undefined && !patch.rules.some((r) => RULE_IDS.includes(r))) throw new Error("Escolha ao menos uma regra.");
-    await repo.saveDetoxConfig(normalizeDetoxConfig({ ...cfg, ...patch }));
+    if (patch.lowDay != null && !(Number.isInteger(patch.lowDay) && patch.lowDay >= 0 && patch.lowDay <= 6)) throw new Error("Dia da semana inválido.");
+    const next = normalizeDetoxConfig({ ...cfg, ...patch });
+    let warning: string | null = null;
+    const timesChanged = next.wake !== cfg.wake || next.sleep !== cfg.sleep || next.coffee !== cfg.coffee;
+    if (next.reminders !== cfg.reminders || (next.reminders && timesChanged)) {
+      warning = await syncDetoxReminders(next);
+    }
+    await repo.saveDetoxConfig(next);
     refresh();
-    return { ok: true };
+    return { ok: true, ...(warning ? { warning } : {}) };
   } catch (e) {
     return fail(e);
   }

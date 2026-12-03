@@ -129,6 +129,12 @@ export const SCHEMA: string[] = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE INDEX IF NOT EXISTS idx_app_opens_date ON app_opens(date)`,
+  // Dia de baixo estímulo
+  `CREATE TABLE IF NOT EXISTS lowday_checks (
+    date TEXT NOT NULL,
+    item TEXT NOT NULL,
+    PRIMARY KEY (date, item)
+  )`,
 ];
 
 /** Colunas adicionadas depois da primeira versão (bancos já existentes). */

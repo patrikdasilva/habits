@@ -3,6 +3,8 @@ import { today } from "@/lib/date";
 import { getHabit, logsForDate } from "@/lib/repo/habits";
 import { completedNoneIds, completionsForDate, getTask } from "@/lib/repo/tasks";
 import { habitDone, habitDueOn, taskDueOn } from "@/lib/schedule";
+import { getDetoxConfig } from "@/lib/repo/detox";
+import { slotNotice, type DetoxSlot } from "@/lib/server/detoxReminders";
 import { pushConfig, receiver, sendToAll } from "@/lib/server/push";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +22,19 @@ export async function POST(req: Request) {
   if (!valid) return new Response("assinatura inválida", { status: 401 });
   if (!pushConfig().ok) return new Response("push não configurado", { status: 200 });
 
-  const { kind, id } = (JSON.parse(raw) ?? {}) as { kind?: string; id?: number };
+  const { kind, id, slot } = (JSON.parse(raw) ?? {}) as { kind?: string; id?: number; slot?: string };
   const day = today();
   const parts: string[] = [];
 
+  if (kind === "detox") {
+    if (slot !== "manha" && slot !== "noite" && slot !== "cafe") return new Response("slot inválido", { status: 400 });
+    const cfg = await getDetoxConfig();
+    if (!cfg.reminders) return new Response("avisos desativados");
+    if (slot === "cafe" && !cfg.rules.includes("cafe")) return new Response("regra do café inativa");
+    const n = slotNotice(slot as DetoxSlot, cfg);
+    const r = await sendToAll({ ...n, tag: `detox-${slot}`, url: "/foco" });
+    return Response.json(r);
+  }
   if (kind === "habit") {
     const h = await getHabit(Number(id));
     if (!h || h.archived || !h.reminder || !habitDueOn(h, day)) return new Response("ignorado");

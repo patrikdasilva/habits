@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "out/**", "public/**", "next-env.d.ts"]),
+  globalIgnores([".claude/**", ".next/**", "out/**", "public/**", "next-env.d.ts"]),
   {
     rules: {
       // Variáveis descartadas com "_" (ex.: tirar `_k` de um objeto) são intencionais.

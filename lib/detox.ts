@@ -1,5 +1,5 @@
 // Detox mental: regras do desafio de 7 dias, fases, janelas do dia e cálculos puros (testáveis).
-import { addDays, diffDays, isDate, isTime } from "./date";
+import { addDays, diffDays, isDate, isTime, weekday } from "./date";
 
 export interface DetoxRule {
   id: string;
@@ -115,6 +115,9 @@ export interface DetoxConfig {
   coffee: string; // último horário para cafeína
   why: string; // motivo pessoal, aparece no SOS
   history: { start: string; end: string; score: number }[];
+  reminders: boolean; // avisos push nos horários-chave
+  reminderIds: string[]; // ids dos schedules do QStash ("s:<id>")
+  lowDay: number | null; // dia da semana (0-6) de baixo estímulo
 }
 
 export const DEFAULT_DETOX: DetoxConfig = {
@@ -126,6 +129,9 @@ export const DEFAULT_DETOX: DetoxConfig = {
   coffee: "12:00",
   why: "",
   history: [],
+  reminders: false,
+  reminderIds: [],
+  lowDay: null,
 };
 
 /** Mescla um JSON salvo (possivelmente antigo ou inválido) com os padrões. */
@@ -153,6 +159,9 @@ export function normalizeDetoxConfig(o: Partial<DetoxConfig>): DetoxConfig {
     history: Array.isArray(o.history)
       ? o.history.filter((h) => h && isDate(h.start) && isDate(h.end)).slice(-20).map((h) => ({ start: h.start, end: h.end, score: Number(h.score) || 0 }))
       : [],
+    reminders: o.reminders === true,
+    reminderIds: Array.isArray(o.reminderIds) ? o.reminderIds.filter((x): x is string => typeof x === "string").slice(0, 10) : [],
+    lowDay: Number.isInteger(o.lowDay) && o.lowDay! >= 0 && o.lowDay! <= 6 ? o.lowDay! : null,
   };
 }
 
@@ -332,4 +341,61 @@ export function habitsFromRules(cfg: Pick<DetoxConfig, "rules" | "wake" | "sleep
     alcool: { name: "Sem álcool", time: null, reminder: false, type: "check" },
   };
   return cfg.rules.filter((id) => all[id]).map((id) => ({ rule: id, ...all[id] }));
+}
+
+/* ---------- Dia de baixo estímulo ---------- */
+
+export const LOW_DAY_ITEMS = [
+  { id: "telas", title: "Sem telas recreativas (só o necessário)" },
+  { id: "fone", title: "Sem fone/música de fundo" },
+  { id: "acucar", title: "Sem açúcar e sem café" },
+  { id: "arlivre", title: "Tempo ao ar livre" },
+  { id: "refeicoes", title: "Refeições sem tela" },
+  { id: "papel", title: "Ler ou escrever no papel" },
+];
+
+export function isLowDay(cfg: Pick<DetoxConfig, "lowDay">, date: string): boolean {
+  return cfg.lowDay != null && weekday(date) === cfg.lowDay;
+}
+
+/* ---------- Sequência e marcos ---------- */
+
+export const MILESTONES = [3, 7, 21, 30, 66, 100];
+
+/**
+ * Dias seguidos (terminando hoje, ou ontem se hoje ainda não está completo) em que todas as
+ * regras-chave foram cumpridas. Sem regras-chave (lista vazia), vale qualquer 1 regra.
+ */
+export function detoxStreak(
+  checks: { date: string; rule: string }[],
+  today: string,
+  keyRules: string[] = ["manha", "noite"],
+): number {
+  const byDate = new Map<string, Set<string>>();
+  for (const c of checks) {
+    if (!byDate.has(c.date)) byDate.set(c.date, new Set());
+    byDate.get(c.date)!.add(c.rule);
+  }
+  const ok = (d: string) => {
+    const set = byDate.get(d);
+    if (!set) return false;
+    return keyRules.length ? keyRules.every((r) => set.has(r)) : set.size >= 1;
+  };
+  let d = ok(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (ok(d)) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+
+/** Regras-chave efetivas: as que estão em cfg.rules (lista vazia = qualquer 1 regra). */
+export function keyRulesFor(cfg: Pick<DetoxConfig, "rules">): string[] {
+  return ["manha", "noite"].filter((r) => cfg.rules.includes(r));
+}
+
+export function nextMilestone(streak: number): { target: number; left: number } | null {
+  const target = MILESTONES.find((m) => m > streak);
+  return target ? { target, left: target - streak } : null;
 }

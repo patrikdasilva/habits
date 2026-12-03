@@ -75,6 +75,7 @@ export interface Notice {
   title: string;
   body: string;
   tag?: string;
+  url?: string;
 }
 
 /** Envia a todos os aparelhos inscritos; remove as assinaturas expiradas (404/410). */
@@ -90,7 +91,7 @@ export async function sendToAll(n: Notice): Promise<{ sent: number; removed: num
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ title: n.title, body: n.body, url: "/", tag: n.tag ?? "lembrete" }),
+          JSON.stringify({ title: n.title, body: n.body, url: n.url ?? "/", tag: n.tag ?? "lembrete" }),
           { TTL: 3 * 3600, urgency: "normal" },
         );
         sent++;

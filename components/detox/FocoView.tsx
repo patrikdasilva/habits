@@ -6,20 +6,24 @@ import {
 import Link from "next/link";
 import { startTransition, useEffect, useMemo, useOptimistic, useState } from "react";
 import { createHabitsFromRules, endChallenge, saveCheckin, saveDetoxSettings, setRuleDone, startChallenge } from "@/lib/actions/detox";
-import { addDays, formatShort, range, weekdayShort } from "@/lib/date";
+import { addDays, formatShort, range, weekdayName, weekdayShort } from "@/lib/date";
 import {
-  DETOX_RULES, challengeScore, challengeState, formatDuration, phaseForDay, ruleById, type DetoxConfig, type JournalKind,
+  DETOX_RULES, challengeScore, challengeState, formatDuration, fromMin, isLowDay, phaseForDay, ruleById, type DetoxConfig, type JournalKind,
 } from "@/lib/detox";
 import type { Checkin, FocusSession, Urge } from "@/lib/repo/detox";
 import { cx } from "@/lib/cx";
 import { useUI } from "../Providers";
 import { Sheet } from "../Sheet";
-import { Button, Card, Field, Input, ProgressBar, SectionTitle, Segmented, Textarea, Toggle } from "../ui";
+import { Button, Card, Field, Input, ProgressBar, SectionTitle, Segmented, Select, Textarea, Toggle } from "../ui";
 import { FocusTimer, hasRunningFocus } from "./FocusTimer";
 import { JournalWriter } from "./JournalWriter";
 import { NowCard } from "./NowCard";
 import { Breath, SosFlow } from "./SosFlow";
 import { Overlay } from "./Overlay";
+import { LowDayCard } from "./LowDayCard";
+import { StreakCard } from "./StreakCard";
+
+const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
 export const RULE_ICON: Record<string, LucideIcon> = {
   Sunrise, Smartphone, MoonStar, Coffee, Bed, BookOpen, PenLine, CandyOff, Footprints, Salad, WineOff,
@@ -30,6 +34,8 @@ export interface FocoData {
   now: string;
   cfg: DetoxConfig;
   checks: { date: string; rule: string }[];
+  streakChecks: { date: string; rule: string }[];
+  lowDone: string[];
   checkins: Checkin[];
   focus: FocusSession[];
   urges: Urge[];
@@ -82,6 +88,7 @@ export function FocoView(d: FocoData) {
         <div className="flex flex-col gap-7">
           <section className="flex flex-col gap-3">
             <NowCard cfg={cfg} initialNow={d.now} />
+            {isLowDay(cfg, today) && <LowDayCard key={today} today={today} done={d.lowDone} />}
             <button
               type="button"
               onClick={() => setTool("sos")}
@@ -112,6 +119,7 @@ export function FocoView(d: FocoData) {
         </div>
 
         <div className="flex flex-col gap-7">
+          <StreakCard cfg={cfg} today={today} checks={d.streakChecks} />
           <CheckinSection key={today} today={today} initial={d.checkins.find((c) => c.date === today)} />
 
           <section>
@@ -639,10 +647,10 @@ function Bars({ days, value, max, label }: { days: string[]; value: (d: string) 
 
 function SettingsSheet({ open, onClose, cfg }: { open: boolean; onClose: () => void; cfg: DetoxConfig }) {
   const { toast } = useUI();
-  const [s, setS] = useState({ wake: cfg.wake, sleep: cfg.sleep, coffee: cfg.coffee, why: cfg.why, rules: cfg.rules, length: cfg.length });
+  const [s, setS] = useState({ wake: cfg.wake, sleep: cfg.sleep, coffee: cfg.coffee, why: cfg.why, rules: cfg.rules, length: cfg.length, reminders: cfg.reminders, lowDay: cfg.lowDay });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (open) setS({ wake: cfg.wake, sleep: cfg.sleep, coffee: cfg.coffee, why: cfg.why, rules: cfg.rules, length: cfg.length });
+    if (open) setS({ wake: cfg.wake, sleep: cfg.sleep, coffee: cfg.coffee, why: cfg.why, rules: cfg.rules, length: cfg.length, reminders: cfg.reminders, lowDay: cfg.lowDay });
   }, [open, cfg]);
 
   async function save() {
@@ -650,7 +658,8 @@ function SettingsSheet({ open, onClose, cfg }: { open: boolean; onClose: () => v
     const r = await saveDetoxSettings(s);
     setBusy(false);
     if (!r.ok) return toast(r.error, "error");
-    toast("Rotina salva", "success");
+    if (r.warning) toast(r.warning, "info");
+    else toast("Rotina salva", "success");
     onClose();
   }
 
@@ -668,6 +677,21 @@ function SettingsSheet({ open, onClose, cfg }: { open: boolean; onClose: () => v
           <Field label="Café até"><Input type="time" value={s.coffee} onChange={(e) => setS({ ...s, coffee: e.target.value })} /></Field>
         </div>
         <p className="-mt-2 text-xs text-muted">A primeira hora depois de acordar e as 2 horas antes de dormir ficam sem celular.</p>
+        <div className="flex items-center gap-3 rounded-xl bg-surface-2/40 px-3 py-2.5">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium">Avisos nos horários-chave</span>
+            <span className="block text-xs text-muted">
+              Notificação ao acordar ({s.wake}), quando as telas desligam ({fromMin(toMinutes(s.sleep) - 120)}) e no último café ({s.coffee}).
+            </span>
+          </span>
+          <Toggle label="Avisos nos horários-chave" checked={s.reminders} onChange={(reminders) => setS({ ...s, reminders })} />
+        </div>
+        <Field label="Dia de baixo estímulo" hint="Um dia por semana com menos telas, açúcar e barulho.">
+          <Select value={s.lowDay ?? ""} onChange={(e) => setS({ ...s, lowDay: e.target.value === "" ? null : Number(e.target.value) })}>
+            <option value="">Nenhum</option>
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => <option key={i} value={i}>{weekdayName(i)}</option>)}
+          </Select>
+        </Field>
         <Field label="Meu porquê" hint="Aparece quando você aperta o SOS.">
           <Textarea rows={2} value={s.why} maxLength={280} onChange={(e) => setS({ ...s, why: e.target.value })} placeholder="Ex.: quero estar presente com minha família e voltar a ler" />
         </Field>

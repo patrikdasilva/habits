@@ -1,11 +1,12 @@
 "use client";
 import { Brain, ChevronRight, Trophy } from "lucide-react";
 import Link from "next/link";
-import { dayWindow, phaseForDay, type DetoxConfig, type ChallengeState } from "@/lib/detox";
+import { dayWindow, isLowDay, phaseForDay, type DetoxConfig, type ChallengeState } from "@/lib/detox";
 import { NowCard } from "./NowCard";
 
 /** Faixa na tela Hoje: dia do desafio de detox ou, sem desafio, o aviso da manhã/noite sem telas. */
-export function DetoxBanner({ cfg, state, doneToday, now }: { cfg: DetoxConfig; state: ChallengeState; doneToday: number; now: string }) {
+export function DetoxBanner({ cfg, state, doneToday, now, date }: { cfg: DetoxConfig; state: ChallengeState; doneToday: number; now: string; date?: string }) {
+  const low = !!date && isLowDay(cfg, date);
   if (state.kind === "active" || state.kind === "finished") {
     const finished = state.kind === "finished";
     return (
@@ -23,6 +24,7 @@ export function DetoxBanner({ cfg, state, doneToday, now }: { cfg: DetoxConfig; 
           <span className="block text-[13px] text-muted">
             {finished ? "Virar hábitos, mais 7 dias ou encerrar" : `${doneToday}/${cfg.rules.length} regras cumpridas hoje`}
           </span>
+          {low && <span className="mt-0.5 block text-[13px] font-medium text-accent">Dia de baixo estímulo</span>}
           {!finished && (
             <span className="mt-0.5 block text-[13px] text-muted">
               <NowCard cfg={cfg} initialNow={now} compact />
@@ -34,10 +36,12 @@ export function DetoxBanner({ cfg, state, doneToday, now }: { cfg: DetoxConfig; 
     );
   }
   const w = dayWindow(cfg, now);
-  if (w.mode !== "manha" && w.mode !== "noite") return null;
+  const showNow = w.mode === "manha" || w.mode === "noite";
+  if (!showNow && !low) return null;
   return (
     <Link href="/foco" className="block transition active:scale-[0.99]">
-      <NowCard cfg={cfg} initialNow={now} />
+      {low && <span className="mb-1.5 block px-1 text-sm font-medium text-accent">Dia de baixo estímulo</span>}
+      {showNow && <NowCard cfg={cfg} initialNow={now} />}
     </Link>
   );
 }
