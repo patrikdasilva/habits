@@ -71,7 +71,51 @@ export const SCHEMA: string[] = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   )`,
+  // Detox mental e foco
+  `CREATE TABLE IF NOT EXISTS detox_checks (
+    date TEXT NOT NULL,
+    rule TEXT NOT NULL,
+    PRIMARY KEY (date, rule)
+  )`,
+  `CREATE TABLE IF NOT EXISTS detox_checkins (
+    date TEXT PRIMARY KEY,
+    energy INTEGER,
+    anxiety INTEGER,
+    focus INTEGER,
+    sleep INTEGER,
+    screen_min INTEGER,
+    note TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS journal_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    minutes INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS focus_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    minutes REAL NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    distractions INTEGER NOT NULL DEFAULT 0,
+    completed INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS urges (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    time TEXT NOT NULL,
+    cause TEXT NOT NULL DEFAULT '',
+    outcome TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_habit_logs_date ON habit_logs(date)`,
+  `CREATE INDEX IF NOT EXISTS idx_journal_date ON journal_entries(date)`,
+  `CREATE INDEX IF NOT EXISTS idx_focus_date ON focus_sessions(date)`,
+  `CREATE INDEX IF NOT EXISTS idx_urges_date ON urges(date)`,
   `CREATE INDEX IF NOT EXISTS idx_task_completions_date ON task_completions(date)`,
 ];
 

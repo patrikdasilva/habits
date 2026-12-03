@@ -7,7 +7,7 @@ const PAGES = "habitos-pages-v1";
 const META = "habitos-meta-v1";
 const MAX_STATIC = 300;
 
-const SHELLS = ["/", "/habitos", "/tarefas", "/estatisticas", "/ajustes", "/categorias"];
+const SHELLS = ["/", "/habitos", "/tarefas", "/estatisticas", "/ajustes", "/categorias", "/foco"];
 
 const isStatic = (p) =>
   p.startsWith("/_next/static/") || p.startsWith("/icons/") || p === "/icon.svg" || p === "/apple-icon.png" || p === "/manifest.webmanifest";

@@ -7,6 +7,7 @@ import { setTaskStatus } from "@/lib/actions/tasks";
 import { formatLong, formatRelative } from "@/lib/date";
 import { PERIOD_LABEL, PERIOD_ORDER, periodOf, type ItemStatus, type Period } from "@/lib/schedule";
 import type { Category, HabitView, TaskView } from "@/lib/types";
+import { DetoxBanner } from "./detox/DetoxBanner";
 import { useCreate } from "./Create";
 import { DayStrip } from "./DayStrip";
 import { HabitCard } from "./HabitCard";
@@ -19,8 +20,16 @@ type HabitPatch = { id: number; value?: number; done: boolean; skipped?: boolean
 type TaskPatch = { id: number; status: ItemStatus };
 
 export function TodayView({
-  date, today, habits, overdue, tasks, categories,
-}: { date: string; today: string; habits: HabitView[]; overdue: TaskView[]; tasks: TaskView[]; categories: Category[] }) {
+  date, today, habits, overdue, tasks, categories, detox,
+}: {
+  date: string;
+  today: string;
+  habits: HabitView[];
+  overdue: TaskView[];
+  tasks: TaskView[];
+  categories: Category[];
+  detox?: React.ComponentProps<typeof DetoxBanner> | null;
+}) {
   const { toast } = useUI();
   const { newHabit, newTask } = useCreate();
   const [filter, setFilter] = useState<number | null>(null);
@@ -98,6 +107,8 @@ export function TodayView({
       </header>
 
       <div className="mb-5"><DayStrip date={date} today={today} /></div>
+
+      {detox && <div className="mb-5 empty:hidden"><DetoxBanner {...detox} /></div>}
 
       {usedCats.length > 1 && (
         <div className="hide-scroll -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">

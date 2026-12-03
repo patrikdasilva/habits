@@ -6,6 +6,19 @@ App pessoal (um usuário) para hábitos diários com horário, categoria e metas
 - SQLite via `@libsql/client`: Turso em produção, arquivo local em desenvolvimento
 - Login por senha (JWT em cookie httpOnly), PWA instalável e lembretes por Web Push (VAPID) agendados no Upstash QStash
 
+## Foco (detox mental)
+
+A aba **Foco** traz ferramentas para reduzir estímulos e treinar a atenção:
+
+- **Agora**: mostra a janela do dia conforme sua rotina (primeira hora sem celular, dia com intenção, noite sem telas 2h antes de dormir, hora de dormir) e se o café ainda está liberado.
+- **SOS de vontade**: quando bater a vontade de pegar o celular, respiração guiada (5 ciclos), copo d'água e volta de 5 min com timer; registra o gatilho e se a vontade passou.
+- **Desafio de 7 dias** (ou 14/21/30) com 11 regras configuráveis, fases (abstinência, névoa, clareza, decisão), checklist diário e grade de progresso. No fim: virar hábitos (categoria Detox, com lembretes), mais 7 dias ou encerrar.
+- **Timer de foco** (25/50/90 min ou personalizado), contador de distrações, pausa longe da tela, tela sempre acesa e aviso ao terminar. Continua de onde parou se o app fechar.
+- **Escrita livre** (desabafo, manhã, noite) com perguntas-guia, meta de 15 min, rascunho local e opção de descartar sem guardar. Histórico em `/foco/diario`.
+- **Check-in diário** (energia, ansiedade, foco, sono, tempo de tela) e evolução em 14 dias.
+
+Na tela Hoje aparece uma faixa com o dia do desafio ou o aviso da manhã/noite sem telas.
+
 ## Rodar localmente
 
 ```bash
@@ -60,11 +73,12 @@ Ao salvar um hábito ou tarefa com lembrete e horário, o servidor apaga os agen
 
 ```
 app/(auth)/login        login
-app/(app)/              Hoje, habitos, tarefas, estatisticas, ajustes, categorias
+app/(app)/              Hoje, habitos, tarefas, foco, estatisticas, ajustes, categorias
 app/api/push/*          subscribe, unsubscribe, test, remind
 app/api/backup          exportação JSON
 components/             UI (ui.tsx, Sheet, HabitCard, TaskItem, forms, ...)
 lib/schedule.ts         regras puras (agenda, streak, períodos)  -> tests/
+lib/detox.ts            regras do detox, fases e janelas do dia  -> tests/
 lib/db, lib/repo        esquema, seed e consultas
 lib/actions             server actions
 lib/server              auth, push, lembretes
