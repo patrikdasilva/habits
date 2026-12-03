@@ -1,9 +1,12 @@
 "use client";
 import { Plus } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useCreate } from "./Create";
 
 export function Fab() {
   const { openChooser } = useCreate();
+  const path = usePathname();
+  if (path.startsWith("/foco/abrir")) return null; // tela calma, sem atalhos
   return (
     <button
       onClick={openChooser}
