@@ -1,6 +1,7 @@
 import "server-only";
 import { addDays } from "@/lib/date";
 import { query, run } from "@/lib/db/client";
+import { lowDayItems } from "@/lib/repo/lowday";
 import { parseDetoxConfig, type DetoxConfig, type JournalKind } from "@/lib/detox";
 
 export async function getDetoxConfig(): Promise<DetoxConfig> {
@@ -114,12 +115,14 @@ export async function detoxOverview(today: string) {
   const cfg = await getDetoxConfig();
   const from = addDays(today, -13);
   const challengeFrom = cfg.start && cfg.start < from ? cfg.start : from;
-  const [checks, checkins, focus, urges, journal] = await Promise.all([
+  const [lowDone, checks, streakChecks, checkins, focus, urges, journal] = await Promise.all([
+    lowDayItems(today),
     checksInRange(challengeFrom, today),
+    checksInRange(addDays(today, -120), today),
     checkinsInRange(from, today),
     focusInRange(from, today),
     urgesInRange(from, today),
     journalCountsInRange(from, today),
   ]);
-  return { cfg, checks, checkins, focus, urges, journal, from };
+  return { cfg, lowDone, checks, streakChecks, checkins, focus, urges, journal, from };
 }

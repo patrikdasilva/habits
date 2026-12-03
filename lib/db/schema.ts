@@ -117,6 +117,12 @@ export const SCHEMA: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_focus_date ON focus_sessions(date)`,
   `CREATE INDEX IF NOT EXISTS idx_urges_date ON urges(date)`,
   `CREATE INDEX IF NOT EXISTS idx_task_completions_date ON task_completions(date)`,
+  // Dia de baixo estímulo
+  `CREATE TABLE IF NOT EXISTS lowday_checks (
+    date TEXT NOT NULL,
+    item TEXT NOT NULL,
+    PRIMARY KEY (date, item)
+  )`,
 ];
 
 /** Colunas adicionadas depois da primeira versão (bancos já existentes). */

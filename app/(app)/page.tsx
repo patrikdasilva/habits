@@ -21,7 +21,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   ]);
   const active = new Set(detoxCfg.rules);
   const detox = date === today
-    ? { cfg: detoxCfg, state: challengeState(detoxCfg, today), doneToday: checks.filter((c) => active.has(c.rule)).length, now: nowTime() }
+    ? { cfg: detoxCfg, state: challengeState(detoxCfg, today), doneToday: checks.filter((c) => active.has(c.rule)).length, now: nowTime(), date }
     : null;
   return <TodayView key={date} date={date} today={today} habits={habits} overdue={tasks.overdue} tasks={tasks.day} categories={categories} detox={detox} />;
 }
