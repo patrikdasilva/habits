@@ -36,13 +36,15 @@ export interface FocoData {
   journal: { date: string; n: number; minutes: number }[];
   from: string;
   suggestions: string[];
+  openSos?: boolean;
+  phoneSetupDone?: number;
 }
 
 type Tool = null | "sos" | "timer" | "write" | "breath";
 
 export function FocoView(d: FocoData) {
   const { today, cfg } = d;
-  const [tool, setTool] = useState<Tool>(null);
+  const [tool, setTool] = useState<Tool>(d.openSos ? "sos" : null);
   const [writeKind, setWriteKind] = useState<JournalKind>("livre");
   const [settings, setSettings] = useState(false);
 
@@ -96,6 +98,14 @@ export function FocoView(d: FocoData) {
               <ToolButton icon={NotebookPen} label="Escrita livre" sub="15 min" onClick={() => openWrite("livre")} />
               <ToolButton icon={Wind} label="Respirar" sub="1 minuto" onClick={() => setTool("breath")} />
             </div>
+            <Link
+              href="/foco/celular"
+              className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface px-4 ring-1 ring-surface-2/60 transition hover:ring-accent/50 active:scale-[0.98]"
+            >
+              <Smartphone size={18} className="text-accent" aria-hidden />
+              <span className="flex-1 text-sm font-semibold">Arrume o celular</span>
+              <span className="text-xs tabular-nums text-muted">{d.phoneSetupDone ?? 0}/8</span>
+            </Link>
           </section>
 
           <ChallengeSection d={d} state={state} onSettings={() => setSettings(true)} onWrite={openWrite} />
