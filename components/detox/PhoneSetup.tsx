@@ -164,6 +164,46 @@ function Steps({ items }: { items: string[] }) {
   );
 }
 
+function IosSteps({ app }: { app: string }) {
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="mb-2 text-sm font-semibold text-text">Jeito recomendado: ícone de intenção (sem loop)</p>
+        <Steps
+          items={[
+            "Abra o app Atalhos (se não tiver, baixe “Atalhos”, da Apple, na App Store). Fique na aba Atalhos, embaixo.",
+            "Toque no + (canto superior direito). Toque em Adicionar Ação, busque “Abrir URLs” e toque nela.",
+            "Toque em “URL” dentro da ação e cole o link copiado acima.",
+            `Toque no nome do atalho no topo › Renomear › “${app}”. Depois toque na seta/menu do nome › Adicionar à Tela de Início (dá para escolher ícone).`,
+            `Na Tela de Início, segure o ícone original do ${app} › Remover App › Remover da Tela de Início (ele continua na Biblioteca de Apps). Coloque o atalho no lugar.`,
+            `Agora, ao tocar no ícone, abre a pergunta “Pra quê?”. Escolhendo o tempo, o botão “Abrir o ${app}” leva direto ao app.`,
+          ]}
+        />
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-semibold text-text">Alternativa: automação ao abrir o app</p>
+        <Steps
+          items={[
+            "Atalhos › aba Automação (embaixo) › Nova Automação, ou + no canto superior direito se já tiver alguma.",
+            "Na lista de gatilhos, role até a seção com App (ou use a busca no topo) e toque em App.",
+            `Toque em Escolher, marque o ${app} e toque em OK. Deixe marcado “Está Aberto”.`,
+            "Ainda nessa tela, escolha “Executar Após Confirmação” e toque em Seguinte. (Veja o aviso abaixo sobre “Executar Imediatamente”.)",
+            "Toque em Nova Automação em Branco › Adicionar Ação › busque “Abrir URLs”, cole o link e toque em OK.",
+          ]}
+        />
+        <p className="mt-2 rounded-xl bg-surface-2/50 p-3 text-xs text-muted">
+          Com “Executar Imediatamente” o iPhone roda a automação toda vez que você entra no app, inclusive ao voltar da página “Pra quê?”: vira um loop.
+          Com “Executar Após Confirmação” aparece um aviso no topo ao abrir o app; toque nele quando quiser a pausa. Por isso o ícone de intenção acima é o mais
+          firme. Em iOS 16 ou anterior, o caminho é Automação › Criar Automação Pessoal, e no fim desligue “Perguntar Antes de Executar”.
+        </p>
+      </div>
+      <p className="text-xs text-muted/80">
+        O link abre no Safari. Na primeira vez, entre com a sua senha lá; o login fica guardado.
+      </p>
+    </div>
+  );
+}
+
 function GateLinks({ platform }: { platform: Platform }) {
   const copy = useCopy();
   const [origin, setOrigin] = useState("https://seu-app.exemplo");
@@ -202,15 +242,7 @@ function GateLinks({ platform }: { platform: Platform }) {
         </button>
       </div>
       {platform === "ios" ? (
-        <Steps
-          items={[
-            "Abra o app Atalhos › aba Automação › + (Nova Automação).",
-            "Role e escolha App. Toque em Escolher e selecione o app (ex.: " + friendlyApp(appId) + "). Marque Está aberto e toque em OK.",
-            "Toque em Seguinte, depois em Adicionar Ação e busque Abrir URLs. Cole o link copiado acima.",
-            "Na tela final, escolha Executar Imediatamente (desligue Notificar ao Executar) e toque em OK.",
-            "Repita para cada app, trocando o link. Dá para marcar vários apps de uma vez, mas o link é de um app só.",
-          ]}
-        />
+        <IosSteps app={friendlyApp(appId)} />
       ) : (
         <Steps
           items={[

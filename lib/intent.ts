@@ -99,6 +99,16 @@ export const SHORTCUT_APPS = [
   { id: "whatsapp", label: "WhatsApp" },
 ] as const;
 
+/** Links que abrem o app nativo direto (o iPhone pede confirmação na primeira vez). */
+export const APP_SCHEMES: Record<string, string> = {
+  instagram: "instagram://app",
+  tiktok: "snssdk1233://",
+  youtube: "youtube://",
+  x: "twitter://",
+  facebook: "fb://",
+  whatsapp: "whatsapp://",
+};
+
 export const gateUrl = (origin: string, app: string) => `${origin.replace(/\/+$/, "")}/foco/abrir?app=${encodeURIComponent(normalizeApp(app))}`;
 
 /** "HH:MM" mais/menos minutos, dando a volta no dia. */

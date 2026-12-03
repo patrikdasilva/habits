@@ -3,7 +3,7 @@ import { LifeBuoy, PartyPopper } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { logAppOpen } from "@/lib/actions/intent";
-import { OPEN_MINUTES, OPEN_REASONS, type OpenReasonId } from "@/lib/intent";
+import { APP_SCHEMES, OPEN_MINUTES, OPEN_REASONS, type OpenReasonId } from "@/lib/intent";
 import { cx } from "@/lib/cx";
 import { useUI } from "../Providers";
 import { Button } from "../ui";
@@ -181,6 +181,11 @@ export function IntentGate({ app, name }: { app: string; name: string }) {
               <h1 className="text-3xl font-bold tracking-tight">Combinado.<br />Volte em {timer.min} min.</h1>
               <p className="text-6xl font-bold tabular-nums text-accent" aria-live="off">{mmss(left)}</p>
               <p className="text-muted">Pode abrir o {timer.name} agora. Eu aviso quando acabar.</p>
+              {APP_SCHEMES[timer.app] && (
+                <a href={APP_SCHEMES[timer.app]} className="inline-flex min-h-12 items-center rounded-xl bg-accent px-6 font-semibold text-bg">
+                  Abrir o {timer.name}
+                </a>
+              )}
             </>
           ) : (
             <>
