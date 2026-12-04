@@ -2,6 +2,7 @@ import { ChevronRight, Download, Tags } from "lucide-react";
 import Link from "next/link";
 import { query } from "@/lib/db/client";
 import { pushConfig } from "@/lib/server/push";
+import { ImportHabits } from "@/components/ImportHabits";
 import { InstallGuide } from "@/components/InstallGuide";
 import { Notifications } from "@/components/Notifications";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -42,6 +43,7 @@ export default async function SettingsPage() {
             <div className="min-w-0 flex-1"><p className="font-semibold">Exportar backup</p><p className="text-sm text-muted">Baixa tudo em um arquivo JSON.</p></div>
             <a href="/api/backup" download className="inline-flex min-h-11 items-center rounded-xl bg-surface-2 px-4 text-[15px] font-semibold transition hover:brightness-125 active:scale-[0.97]">Baixar</a>
           </Card>
+          <ImportHabits />
         </section>
 
         <section>
